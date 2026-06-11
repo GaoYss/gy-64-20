@@ -22,18 +22,9 @@ function validateField(field, value) {
 function normalize(fields, values) {
   return fields.reduce((payload, field) => {
     const value = values[field.name];
-    if (field.type === "number") {
-      const numValue = Number(value);
-      if (field.min !== undefined && numValue < field.min) {
-        throw new Error(`${field.label} must be at least ${field.min}`);
-      }
-      if (field.max !== undefined && numValue > field.max) {
-        throw new Error(`${field.label} must be at most ${field.max}`);
-      }
-      payload[field.name] = numValue;
-    } else {
-      payload[field.name] = value;
-    }
+    const error = validateField(field, value);
+    if (error) throw new Error(error);
+    payload[field.name] = field.type === "number" ? Number(value) : value;
     return payload;
   }, {});
 }

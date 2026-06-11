@@ -1,5 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.core.config import settings
 from app.routers import appointments, customers, dashboard, inspections, procurement, projects
@@ -18,6 +20,31 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request, exc):
+    errors = exc.errors()
+    messages = []
+    for err in errors:
+        msg = err.get("msg", "")
+        loc = err.get("loc", [])
+        field_name = loc[-1] if loc else "value"
+        if err.get("type") == "value_error":
+            clean_msg = msg.replace("Value error, ", "")
+            messages.append(clean_msg)
+        elif "integer" in msg.lower() or "number" in msg.lower():
+            messages.append(f"{field_name.capitalize()} must be a valid number")
+        elif "missing" in msg.lower() or "required" in msg.lower():
+            messages.append(f"{field_name.capitalize()} is required")
+        else:
+            messages.append(msg)
+    detail = "; ".join(messages) if messages else "Validation error"
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={"detail": detail},
+    )
+
 
 app.include_router(dashboard.router)
 app.include_router(customers.router)
