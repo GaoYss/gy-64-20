@@ -298,6 +298,21 @@ button {
   resize: vertical;
 }
 
+.field-error {
+  color: #b91c1c;
+  font-size: 12px;
+}
+
+.form-error {
+  grid-column: 1 / -1;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  font-size: 14px;
+}
+
 .span-2,
 .submit-button {
   grid-column: 1 / -1;

@@ -9,12 +9,22 @@ function initialValue(field) {
   return "";
 }
 
+function validateField(field, value) {
+  if (field.type === "number") {
+    const numValue = Number(value);
+    if (isNaN(numValue)) return `Please enter a valid number`;
+    if (field.min !== undefined && numValue < field.min) return `${field.label} must be at least ${field.min}`;
+    if (field.max !== undefined && numValue > field.max) return `${field.label} must be at most ${field.max}`;
+  }
+  return "";
+}
+
 function normalize(fields, values) {
   return fields.reduce((payload, field) => {
     const value = values[field.name];
     if (field.type === "number") {
       const numValue = Number(value);
-      if (field.name === "progress" && (numValue < 0 || numValue > 100)) {
+      if (field.name === "progress" && (isNaN(numValue) || numValue < 0 || numValue > 100)) {
         throw new Error("Project progress must be between 0 and 100");
       }
       payload[field.name] = numValue;
@@ -28,17 +38,39 @@ function normalize(fields, values) {
 export function RecordForm({ title, fields, onSubmit }) {
   const [expanded, setExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [values, setValues] = useState(() =>
     fields.reduce((next, field) => ({ ...next, [field.name]: initialValue(field) }), {}),
   );
 
+  function handleChange(name, value) {
+    setValues((prev) => ({ ...prev, [name]: value }));
+    setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+    if (formError) setFormError("");
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
+    setFormError("");
+    const newFieldErrors = {};
+    fields.forEach((field) => {
+      const error = validateField(field, values[field.name]);
+      if (error) newFieldErrors[field.name] = error;
+    });
+    if (Object.keys(newFieldErrors).length > 0) {
+      setFieldErrors(newFieldErrors);
+      return;
+    }
     setSaving(true);
     try {
       await onSubmit(normalize(fields, values));
       setExpanded(false);
       setValues(fields.reduce((next, field) => ({ ...next, [field.name]: initialValue(field) }), {}));
+      setFieldErrors({});
+      setFormError("");
+    } catch (err) {
+      setFormError(err.message || "Submission failed, please try again");
     } finally {
       setSaving(false);
     }
@@ -52,13 +84,14 @@ export function RecordForm({ title, fields, onSubmit }) {
       </button>
       {expanded ? (
         <form className="record-form" onSubmit={handleSubmit}>
+          {formError ? <div className="form-error">{formError}</div> : null}
           {fields.map((field) => (
             <label key={field.name} className={field.type === "textarea" ? "field span-2" : "field"}>
               <span>{field.label}</span>
               {field.type === "select" ? (
                 <select
                   value={values[field.name]}
-                  onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
+                  onChange={(event) => handleChange(field.name, event.target.value)}
                 >
                   {field.options.map((option) => (
                     <option key={option} value={option}>
@@ -69,7 +102,7 @@ export function RecordForm({ title, fields, onSubmit }) {
               ) : field.type === "textarea" ? (
                 <textarea
                   value={values[field.name]}
-                  onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
+                  onChange={(event) => handleChange(field.name, event.target.value)}
                 />
               ) : (
                 <input
@@ -77,10 +110,11 @@ export function RecordForm({ title, fields, onSubmit }) {
                   value={values[field.name]}
                   min={field.min}
                   max={field.max}
-                  onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
+                  onChange={(event) => handleChange(field.name, event.target.value)}
                   required
                 />
               )}
+              {fieldErrors[field.name] ? <span className="field-error">{fieldErrors[field.name]}</span> : null}
             </label>
           ))}
           <button className="submit-button" type="submit" disabled={saving}>
