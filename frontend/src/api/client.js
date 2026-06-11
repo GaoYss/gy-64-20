@@ -13,10 +13,8 @@ async function request(path, options = {}) {
     let message = `Request failed: ${response.status}`;
     try {
       const body = await response.json();
-      if (typeof body.detail === "string") {
+      if (typeof body.detail === "string" && body.detail) {
         message = body.detail;
-      } else if (Array.isArray(body.detail) && body.detail.length > 0) {
-        message = body.detail.map((e) => e.msg || String(e)).join("; ");
       }
     } catch {}
     throw new Error(message);
