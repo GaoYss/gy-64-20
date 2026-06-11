@@ -24,8 +24,11 @@ function normalize(fields, values) {
     const value = values[field.name];
     if (field.type === "number") {
       const numValue = Number(value);
-      if (field.name === "progress" && (isNaN(numValue) || numValue < 0 || numValue > 100)) {
-        throw new Error("Project progress must be between 0 and 100");
+      if (field.min !== undefined && numValue < field.min) {
+        throw new Error(`${field.label} must be at least ${field.min}`);
+      }
+      if (field.max !== undefined && numValue > field.max) {
+        throw new Error(`${field.label} must be at most ${field.max}`);
       }
       payload[field.name] = numValue;
     } else {
@@ -46,7 +49,9 @@ export function RecordForm({ title, fields, onSubmit }) {
 
   function handleChange(name, value) {
     setValues((prev) => ({ ...prev, [name]: value }));
-    setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+    const field = fields.find((f) => f.name === name);
+    const error = field ? validateField(field, value) : "";
+    setFieldErrors((prev) => ({ ...prev, [name]: error }));
     if (formError) setFormError("");
   }
 
