@@ -12,7 +12,15 @@ function initialValue(field) {
 function normalize(fields, values) {
   return fields.reduce((payload, field) => {
     const value = values[field.name];
-    payload[field.name] = field.type === "number" ? Number(value) : value;
+    if (field.type === "number") {
+      const numValue = Number(value);
+      if (field.name === "progress" && (numValue < 0 || numValue > 100)) {
+        throw new Error("Project progress must be between 0 and 100");
+      }
+      payload[field.name] = numValue;
+    } else {
+      payload[field.name] = value;
+    }
     return payload;
   }, {});
 }
@@ -67,6 +75,8 @@ export function RecordForm({ title, fields, onSubmit }) {
                 <input
                   type={field.type}
                   value={values[field.name]}
+                  min={field.min}
+                  max={field.max}
                   onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
                   required
                 />

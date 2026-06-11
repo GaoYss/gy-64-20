@@ -27,7 +27,7 @@ export const projectFields = [
   { name: "project_name", label: "Project", type: "text" },
   { name: "manager", label: "Manager", type: "text" },
   { name: "phase", label: "Phase", type: "select", options: ["design", "demolition", "plumbing", "waterproofing", "carpentry", "finishing", "completed"] },
-  { name: "progress", label: "Progress", type: "number" },
+  { name: "progress", label: "Progress", type: "number", min: 0, max: 100 },
   { name: "start_date", label: "Start date", type: "date" },
   { name: "expected_finish", label: "Expected finish", type: "date" },
   { name: "risk_level", label: "Risk", type: "select", options: ["low", "medium", "high"] },

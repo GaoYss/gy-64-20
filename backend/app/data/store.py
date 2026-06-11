@@ -203,11 +203,19 @@ class InMemoryStore:
         return deepcopy(getattr(self, collection))
 
     def add_item(self, collection: str, payload: dict[str, Any]) -> dict[str, Any]:
+        if collection == "projects" and "progress" in payload:
+            progress = payload["progress"]
+            if not isinstance(progress, int) or progress < 0 or progress > 100:
+                raise ValueError("Project progress must be an integer between 0 and 100")
         item = {"id": next(self._counters[collection]), **payload}
         getattr(self, collection).append(item)
         return deepcopy(item)
 
     def update_item(self, collection: str, item_id: int, payload: dict[str, Any]) -> dict[str, Any] | None:
+        if collection == "projects" and "progress" in payload:
+            progress = payload["progress"]
+            if not isinstance(progress, int) or progress < 0 or progress > 100:
+                raise ValueError("Project progress must be an integer between 0 and 100")
         items = getattr(self, collection)
         for index, item in enumerate(items):
             if item["id"] == item_id:
